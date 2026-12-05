@@ -41,7 +41,7 @@ pre,.scroll{overflow-x:auto}
 .brand h1{font-size:clamp(24px,3vw,32px)}.brand p{margin:2px 0 0;color:#bdbdbd;font-size:14px}
 .who{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:#e6e6e6}.who .role{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--or);color:#141414;font-weight:700}.btn.k{background:transparent;color:#eee;border-color:#444}
 body.out .top,body.out main,body.out #notice{display:none!important}body:not(.out) #login{display:none}
-body[data-role=lecture] [data-need=saisie],body:not([data-role=admin]) [data-need=admin]{display:none!important}
+body[data-role=lecture] [data-need=saisie],body[data-role=chauffeur] [data-need=saisie],body:not([data-role=admin]) [data-need=admin],body[data-role=lecture] [data-need=signal],body[data-role=chauffeur] [data-need=staff]{display:none!important}
 nav{max-width:1320px;margin:0 auto;padding:14px max(4vw,16px) 18px;display:flex;gap:6px;overflow-x:auto}
 nav a{flex:none;color:#ddd;text-decoration:none;font-weight:600;padding:10px 16px;border-radius:8px;min-height:44px;display:flex;align-items:center}
 nav a.on{background:var(--or);color:#141414}nav a:hover:not(.on){background:#2a2a2a}
@@ -70,7 +70,7 @@ nav a.on{background:var(--or);color:#141414}nav a:hover:not(.on){background:#2a2
     <div class="who" id="who"><span id="whoN"></span><span class="role" id="whoR"></span><button class="btn s k" id="bRef" title="Recharger les données">Actualiser</button><button class="btn s k" id="bPwd">Mon mot de passe</button><button class="btn s k" id="bOut">Déconnexion</button></div>
   </div>
   <nav id="nav">
-    <a href="#tableau">Tableau de bord</a><a href="#parc">Parc engins</a><a href="#pointages">Heures &amp; pointages</a><a href="#clients">Clients</a><a href="#factures">Facturation</a><a href="#utilisateurs" data-need="admin">Utilisateurs</a><a href="#parametres" data-need="admin">Paramètres</a>
+    <a href="#tableau" data-need="staff">Tableau de bord</a><a href="#parc" data-need="staff">Parc engins</a><a href="#garage">Garage &amp; pannes</a><a href="#pointages" data-need="staff">Heures &amp; pointages</a><a href="#clients" data-need="staff">Clients</a><a href="#factures" data-need="staff">Facturation</a><a href="#utilisateurs" data-need="admin">Utilisateurs</a><a href="#parametres" data-need="admin">Paramètres</a>
   </nav>
 </header>
 <div class="notice" id="notice" hidden></div>
@@ -126,6 +126,26 @@ td select.ss{min-height:36px;padding:4px 6px;font-size:14px;width:auto}
   <div id="pTable"></div>
 </section>
 
+<style>
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-bottom:30px}
+.rc{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:14px 16px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.rh{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap}.rp{margin:0;font-size:16px}.rw{margin:0;font-size:14px;background:var(--card);border-radius:8px;padding:8px 10px}
+.rm{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut);align-items:center}.ra{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.warn{margin-top:6px;color:var(--ko);font-weight:700}
+textarea{font:inherit;font-size:16px;min-height:80px;resize:vertical}
+.big{min-height:56px;font-size:18px;padding:0 26px}
+</style>
+<section class="view band" id="v-garage">
+  <div class="head"><div><h2>Garage &amp; pannes</h2><p class="mut" style="margin:6px 0 0">Le chauffeur signale le problème, l'engin est suivi au garage jusqu'à sa réparation.</p></div>
+    <button class="btn p big" id="gNew" data-need="signal">+ Signaler un problème</button></div>
+  <div class="kpis" id="gK"></div>
+  <div class="head"><h3>Pannes en cours</h3><div style="min-width:260px"><label for="rT" class="mut" style="font-size:13px">Engin</label><select id="rT"></select></div></div>
+  <div class="gl" id="gOpen"></div>
+  <div class="cols" style="margin-top:0"><div><h3>Engins les plus souvent en panne — 12 derniers mois</h3><div id="gBy"></div></div></div>
+  <h3 style="margin:30px 0 12px">Historique des réparations</h3>
+  <div id="gDone"></div>
+</section>
+
 <section class="view band" id="v-pointages">
   <div class="head"><div><h2>Heures &amp; pointages</h2><p class="mut" style="margin:6px 0 0">Une ligne par engin, par jour et par client.</p></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="csv">Exporter (Excel/CSV)</button><button class="btn p" data-act="newEntry" data-need="saisie">+ Saisir des heures</button></div></div>
@@ -176,8 +196,9 @@ td select.ss{min-height:36px;padding:4px 6px;font-size:14px;width:auto}
   <div class="head"><div><h2>Utilisateurs</h2><p class="mut" style="margin:6px 0 0">Créez les identifiants et mots de passe de chaque personne et choisissez son niveau d'accès.</p></div><button class="btn p" id="uNew">+ Nouvel utilisateur</button></div>
   <div class="cols" style="margin:0 0 22px;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">
     <div class="chip" style="white-space:normal;border-radius:10px;padding:10px 12px"><strong>Admin</strong> — tout : facturation, paramètres, utilisateurs.</div>
-    <div class="chip" style="white-space:normal;border-radius:10px;padding:10px 12px"><strong>Saisie</strong> — saisit les heures, engins et clients. Pas de facturation.</div>
+    <div class="chip" style="white-space:normal;border-radius:10px;padding:10px 12px"><strong>Saisie</strong> — saisit les heures, engins, clients et le suivi du garage. Pas de facturation.</div>
     <div class="chip" style="white-space:normal;border-radius:10px;padding:10px 12px"><strong>Lecture</strong> — consulte tout, ne modifie rien.</div>
+    <div class="chip" style="white-space:normal;border-radius:10px;padding:10px 12px"><strong>Chauffeur</strong> — signale les pannes de ses engins, voit le garage. Rien d'autre.</div>
   </div>
   <div id="uTable"><div class="empty">Chargement…</div></div>
 </section>
@@ -220,11 +241,11 @@ const CATS={'Pelles':['Pelle sur chenilles','Pelle sur pneus','Mini pelle'],'Cha
 const CATN=Object.keys(CATS),catIdx=c=>{const i=CATN.indexOf(c);return i<0?99:i};
 const byCat=L=>L.slice().sort((a,b)=>catIdx(a.categorie)-catIdx(b.categorie)||a.immat.localeCompare(b.immat));
 const desig=t=>[t.type,t.modele].filter(Boolean).join(' ');
-const ROLES={admin:'Admin',saisie:'Saisie',lecture:'Lecture'};
+const ROLES={admin:'Admin',saisie:'Saisie',lecture:'Lecture',chauffeur:'Chauffeur'};
 const calcH=(deb,fin,pause)=>{if(!deb||!fin)return 0;const m=s=>{const[a,b]=s.split(':').map(Number);return a*60+b};let d=m(fin)-m(deb);if(d<0)d+=1440;return Math.max(0,Math.round((d-(+pause||0))/15)/4)};
 
-let S={co:{},trucks:[],clients:[],entries:[],invoices:[]},ME=null,busy=false;
-const can=r=>ME&&(r==='admin'?ME.role==='admin':ME.role!=='lecture');
+let S={co:{},trucks:[],clients:[],entries:[],invoices:[],repairs:[]},ME=null,busy=false;
+const can=r=>!!ME&&({admin:['admin'],saisie:['admin','saisie'],signal:['admin','saisie','chauffeur'],staff:['admin','saisie','lecture']}[r]||[]).includes(ME.role);
 
 /* ---------- connexion ---------- */
 const emailOf=id=>{id=id.trim().toLowerCase();return id.includes('@')?id:id+'@'+DOMAIN};
@@ -256,11 +277,12 @@ function forcePwd(){
 async function all(table,order){let out=[],from=0;for(;;){const {data,error}=await sb.from(table).select('*').order(order).range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out;from+=1000}}
 async function loadAll(quiet){
   try{
-    const [t,c,e,i,st]=await Promise.all([all('trucks','immat'),all('clients','nom'),all('entries','date'),all('invoices','created_at'),sb.from('settings').select('*').eq('id',1).maybeSingle()]);
+    const [t,c,e,i,st,rp]=await Promise.all([all('trucks','immat'),all('clients','nom'),all('entries','date'),all('invoices','created_at'),sb.from('settings').select('*').eq('id',1).maybeSingle(),all('repairs','date_signal')]);
     S.trucks=t.map(x=>({...x,tarif:+x.tarif}));S.clients=c;
     S.entries=e.map(x=>({id:x.id,date:x.date,truck:x.truck_id,client:x.client_id,chantier:x.chantier,deb:x.deb,fin:x.fin,pause:x.pause,h:+x.h,tarif:+x.tarif,note:x.note,inv:x.invoice_id||''}));
     S.invoices=i.map(x=>({id:x.id,num:x.num,date:x.date,client:x.client_id,du:x.du,au:x.au,h:+x.h,ht:+x.ht,tauxTva:+x.taux_tva,tva:+x.tva,ttc:+x.ttc,statut:x.statut,ids:S.entries.filter(en=>en.inv===x.id).map(en=>en.id)}));
     S.co=(st.data&&st.data.data)||{};
+    S.repairs=rp.map(x=>({...x,cout:+x.cout}));
     render();if(!quiet)toast('Données à jour');
   }catch(err){toast('Erreur de chargement : '+(err.message||err))}
 }
@@ -294,13 +316,14 @@ function download(name,data,type){const a=document.createElement('a');a.href=URL
 /* ---------- rendu ---------- */
 let week=today();
 function render(){
-  let v=(location.hash||'#tableau').slice(1);
+  let v=(location.hash||(can('staff')?'#tableau':'#garage')).slice(1);
   if(['utilisateurs','parametres'].includes(v)&&!can('admin'))v='tableau';
+  if(!can('staff')&&v!=='garage')v='garage';
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   if(!document.querySelector('.view.on')){$('#v-tableau').classList.add('on');v='tableau'}
   document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.hash==='#'+v));
   const n=$('#notice');n.hidden=!S.co.sample;n.textContent='Données d\'exemple pour la démonstration'+(can('admin')?' — effacez-les dans Paramètres quand vous êtes prêt à saisir les vôtres.':'.');
-  rDash();rParc();rEntries();rClients();rFact();rSet();if(v==='utilisateurs')rUsers();
+  rDash();rParc();rEntries();rClients();rFact();rSet();rGarage();if(v==='utilisateurs')rUsers();
 }
 function rDash(){
   const td=today(),ms=monthStart(),E=S.entries;
@@ -309,6 +332,7 @@ function rDash(){
   $('#dSub').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   $('#kpis').innerHTML=`
    <div class="kpi"><b>${S.trucks.length}</b><span>engins au parc · ${new Set(S.trucks.map(t=>t.categorie)).size} catégories</span><div class="chips">${Object.keys(STATUTS).filter(k=>byS[k]).map(k=>`<span class="chip"><span class="st" style="--c:${STATUTS[k]}">${byS[k]} ${esc(k.toLowerCase())}</span></span>`).join('')}</div></div>
+   <div class="kpi" style="border-color:var(--ko)"><b>${openR().filter(r=>r.gravite==='Immobilisé'||r.statut!=='Signalé').map(r=>r.truck_id).filter((x,i,A)=>A.indexOf(x)===i).length}</b><span>engin(s) en panne ou au garage · ${openR().length} problème(s) ouvert(s)</span><div class="chips"><a class="chip" href="#garage" style="color:inherit">Voir le garage</a></div></div>
    <div class="kpi o"><b>${hrs(sum(eT,e=>+e.h))}</b><span>travaillées aujourd'hui · ${new Set(eT.map(e=>e.truck)).size} engin(s)</span></div>
    <div class="kpi"><b>${hrs(sum(eM,e=>+e.h))}</b><span>travaillées ce mois · ${money(sum(eM,amt))}</span></div>
    <div class="kpi o"><b>${km(sum(un,amt))}</b><span>reste à facturer · ${hrs(sum(un,e=>+e.h))}</span></div>
@@ -336,10 +360,10 @@ function rParc(){
     return `<button class="cat ${fc.value===c?'on':''} ${T.length?'':'zero'}" data-cat="${esc(c)}"><b>${T.length}</b><span class="cn">${esc(c)}</span><span class="ct">${T.length?Object.entries(ty).map(([k,n])=>esc(k+(n>1?' ('+n+')':''))).join(' · '):'Aucun engin'}</span></button>`}).join('');
   let last='';
   $('#pTable').innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Immat. / N° parc</th><th>Type</th><th>Marque / modèle</th><th>Conducteur</th><th class="num">Tarif horaire</th><th>Statut</th><th class="num">Heures ce mois</th><th></th></tr></thead><tbody>${L.map(t=>{const g=t.categorie!==last?(last=t.categorie,`<tr class="grp"><td colspan="8">${esc(t.categorie)} <span class="mut">· ${L.filter(x=>x.categorie===t.categorie).length}</span></td></tr>`):'';return g+`<tr>
-    <td><strong>${esc(t.immat)}</strong></td><td>${esc(t.type)}</td><td>${esc(t.modele)}</td><td>${esc(t.chauffeur)}</td><td class="num">${money(t.tarif)}</td>
+    <td><strong>${esc(t.immat)}</strong>${rTag(t.id)}</td><td>${esc(t.type)}</td><td>${esc(t.modele)}</td><td>${esc(t.chauffeur)}</td><td class="num">${money(t.tarif)}</td>
     <td>${can('saisie')?`<select class="ss" data-stat="${t.id}" aria-label="Statut">${Object.keys(STATUTS).map(s=>`<option ${s===t.statut?'selected':''}>${s}</option>`).join('')}</select>`:`<span class="st" style="--c:${STATUTS[t.statut]}">${esc(t.statut)}</span>`}</td>
     <td class="num">${hrs(sum(S.entries.filter(e=>e.truck===t.id&&e.date>=ms),e=>+e.h))}</td>
-    <td class="acts"><button class="btn s" data-need="saisie" data-edit-truck="${t.id}">Modifier</button> <button class="btn s d" data-need="admin" data-del-truck="${t.id}">Supprimer</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucun engin pour ces filtres.</div>';
+    <td class="acts"><button class="btn s" data-need="saisie" data-edit-truck="${t.id}">Modifier</button> <button class="btn s" data-need="signal" data-sig="${t.id}">Signaler une panne</button> <button class="btn s d" data-need="admin" data-del-truck="${t.id}">Supprimer</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Aucun engin pour ces filtres.</div>';
 }
 function opts(sel,list,lab,all){const v=sel.value;sel.innerHTML=`<option value="">${all}</option>`+list.map(x=>`<option value="${x.id}">${esc(lab(x))}</option>`).join('');sel.value=list.some(x=>x.id===v)?v:''}
 function filtered(){const du=$('#fDu').value,au=$('#fAu').value,t=$('#fT').value,c=$('#fC').value,s=$('#fS').value;
@@ -379,6 +403,66 @@ const SETF=[['nom','Raison sociale'],['slogan','Slogan'],['adresse','Adresse'],[
 function rSet(){if(document.activeElement&&$('#setF').contains(document.activeElement))return;
   $('#setF').innerHTML=SETF.map(([k,l,t])=>`<div><label for="s-${k}">${l}</label><input id="s-${k}" name="${k}" type="${t||'text'}" value="${esc(S.co[k]??'')}" ${!S.co[k]&&k!=='tva'?'placeholder="À compléter"':''}></div>`).join('')}
 
+
+/* ---------- garage & pannes ---------- */
+const RST={'Signalé':'var(--ko)','Au garage':'var(--or)','En réparation':'var(--or)','Réparé':'var(--ok)'};
+const openR=()=>S.repairs.filter(r=>r.statut!=='Réparé');
+const days=(a,b)=>Math.max(0,Math.round((pd(b||today())-pd(a))/864e5));
+function rTag(id){const r=openR().filter(x=>x.truck_id===id);if(!r.length)return '';const g=r.some(x=>x.statut!=='Signalé')?'Au garage':'Panne signalée';return `<br><span class="tag" style="color:var(--ko);border-color:currentColor">${g}</span>`}
+function rGarage(){
+  const fT=$('#rT');opts(fT,byCat(S.trucks),t=>t.immat+' – '+desig(t),'Tous les engins');
+  const O=openR(),ms=monthStart(),y=addD(today(),-365);
+  const done=S.repairs.filter(r=>r.statut==='Réparé'&&(!fT.value||r.truck_id===fT.value)).sort((a,b)=>(b.date_sortie||'').localeCompare(a.date_sortie||''));
+  const cnt=st=>O.filter(r=>r.statut===st).length;
+  $('#gK').innerHTML=`<div class="kpi" style="border-color:var(--ko)"><b>${cnt('Signalé')}</b><span>problème(s) signalé(s), à examiner</span></div>
+   <div class="kpi o"><b>${cnt('Au garage')+cnt('En réparation')}</b><span>engin(s) au garage ou en réparation</span></div>
+   <div class="kpi"><b>${S.repairs.filter(r=>r.statut==='Réparé'&&(r.date_sortie||'')>=ms).length}</b><span>réparation(s) terminée(s) ce mois</span></div>
+   <div class="kpi" data-need="staff"><b>${km(sum(S.repairs.filter(r=>(r.date_sortie||r.date_signal)>=ms),r=>r.cout))}</b><span>coût des réparations ce mois</span></div>`;
+  const card=r=>{const t=T(r.truck_id);return `<article class="rc" style="--c:${RST[r.statut]}">
+    <div class="rh"><div><strong>${esc(t.immat)}</strong> <span class="mut">${esc(desig(t))}</span></div><span class="st" style="--c:${RST[r.statut]}">${esc(r.statut)}</span></div>
+    <p class="rp">${esc(r.probleme)}</p>
+    <div class="rm">${r.gravite==='Immobilisé'?'<span class="tag" style="color:var(--ko);border-color:currentColor">Engin immobilisé</span>':'<span class="tag">Peut encore travailler</span>'}
+     <span>Signalé le ${fdate(r.date_signal)} par ${esc(r.signale_par||'—')}</span>${r.compteur?`<span>Compteur : ${esc(r.compteur)}</span>`:''}
+     ${r.date_entree?`<span>Au garage depuis ${days(r.date_entree)} jour(s)${r.garage?' · '+esc(r.garage):''}</span>`:`<span>Signalé depuis ${days(r.date_signal)} jour(s)</span>`}</div>
+    ${r.travaux||r.pieces?`<p class="rw">${r.travaux?esc(r.travaux):''}${r.pieces?`<br><span class="mut">Pièces : ${esc(r.pieces)}</span>`:''}</p>`:''}
+    <div class="ra" data-need="saisie"><button class="btn s p" data-rep="${r.id}">Mettre à jour</button>${r.statut==='Signalé'?` <button class="btn s" data-rgo="${r.id}">Envoyer au garage</button>`:''} <button class="btn s" data-rok="${r.id}">Marquer réparé</button> <button class="btn s d" data-need="admin" data-rdel="${r.id}">Supprimer</button></div></article>`};
+  const OF=O.filter(r=>!fT.value||r.truck_id===fT.value).sort((a,b)=>Object.keys(RST).indexOf(a.statut)-Object.keys(RST).indexOf(b.statut)||a.date_signal.localeCompare(b.date_signal));
+  $('#gOpen').innerHTML=OF.length?OF.map(card).join(''):'<div class="empty">Aucune panne en cours. Tous les engins sont en état de marche.</div>';
+  $('#gDone').innerHTML=done.length?`<div class="scroll"><table class="stack"><thead><tr><th>Engin</th><th>Problème</th><th>Signalé</th><th>Sortie</th><th>Durée</th><th>Travaux / pièces</th><th class="num">Coût</th><th></th></tr></thead><tbody>${done.map(r=>{const t=T(r.truck_id);return `<tr>
+    <td><strong>${esc(t.immat)}</strong><br><span class="mut" style="font-size:13px">${esc(desig(t))}</span></td><td>${esc(r.probleme)}<br><span class="mut" style="font-size:13px">par ${esc(r.signale_par)}</span></td>
+    <td style="white-space:nowrap">${fdate(r.date_signal)}</td><td style="white-space:nowrap">${fdate(r.date_sortie)}</td><td style="white-space:nowrap">${days(r.date_entree||r.date_signal,r.date_sortie)} j</td>
+    <td>${esc(r.travaux)}${r.pieces?`<br><span class="mut" style="font-size:13px">${esc(r.pieces)}</span>`:''}${r.garage?`<br><span class="mut" style="font-size:13px">${esc(r.garage)}</span>`:''}</td><td class="num">${money(r.cout)}</td>
+    <td class="acts"><button class="btn s" data-need="saisie" data-rep="${r.id}">Modifier</button></td></tr>`}).join('')}</tbody><tfoot><tr><td colspan="6">${done.length} réparation(s)</td><td class="num">${money(sum(done,r=>r.cout))}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Aucune réparation terminée pour l\'instant.</div>';
+  const gc={},gn={};S.repairs.filter(r=>(r.date_sortie||r.date_signal)>=y).forEach(r=>{gc[r.truck_id]=(gc[r.truck_id]||0)+r.cout;gn[r.truck_id]=(gn[r.truck_id]||0)+1});
+  const arr=Object.keys(gn).sort((a,b)=>gn[b]-gn[a]||gc[b]-gc[a]),mx=Math.max(1,...arr.map(k=>gn[k]));
+  $('#gBy').innerHTML=arr.length?arr.map(k=>`<div class="bar"><span>${esc(T(k).immat+' · '+desig(T(k)))}</span><span class="t"><i style="width:${gn[k]/mx*100}%;background:var(--ko)"></i></span><span class="num">${gn[k]} panne(s)${can('staff')?' · '+money(gc[k]):''}</span></div>`).join(''):'<div class="empty">Aucune panne enregistrée.</div>';
+}
+function signalForm(pre){
+  if(!S.trucks.length){toast('Aucun engin enregistré.');return}
+  form('Signaler un problème sur un engin',[
+    {k:'truck_id',l:'Engin concerné',t:'select',req:1,w:1,o:[['','Choisir l\'engin…'],...byCat(S.trucks).map(t=>[t.id,t.immat+' – '+desig(t)+(t.chauffeur?' ('+t.chauffeur+')':'')])]},
+    {k:'probleme',l:'Quel est le problème ? (ce que vous avez constaté : bruit, fuite, ne démarre pas…)',t:'area',req:1,w:1},
+    {k:'gravite',l:'L\'engin peut-il encore travailler ?',t:'select',o:[['Immobilisé','Non, il est immobilisé'],['Peut travailler','Oui, mais il faut le réparer bientôt']]},
+    {k:'statut',l:'Où est l\'engin ?',t:'select',o:[['Signalé','Sur le chantier / au parc'],['Au garage','Déposé au garage']]},
+    {k:'signale_par',l:'Signalé par (chauffeur)',req:1},{k:'date_signal',l:'Date',t:'date',req:1},{k:'compteur',l:'Compteur (km ou heures), si connu'}],
+    {date_signal:today(),signale_par:ME.nom||ME.identifiant,gravite:'Immobilisé',statut:'Signalé',...pre},o=>{
+      if(!can('saisie'))o.statut='Signalé';if(o.statut==='Au garage')o.date_entree=o.date_signal;
+      run(()=>sb.from('repairs').insert(o),'Problème enregistré : l\'engin est signalé au garage')});
+  if(!can('saisie'))$('#f-statut').closest('div').hidden=true;
+}
+function repairForm(r){
+  form('Suivi de la réparation — '+T(r.truck_id).immat,[
+    {k:'statut',l:'État',t:'select',o:Object.keys(RST).map(x=>[x,x])},{k:'gravite',l:'Gravité',t:'select',o:[['Immobilisé','Engin immobilisé'],['Peut travailler','Peut encore travailler']]},
+    {k:'probleme',l:'Problème signalé',t:'area',req:1,w:1},{k:'garage',l:'Garage / mécanicien'},{k:'compteur',l:'Compteur (km ou heures)'},
+    {k:'date_entree',l:'Entrée au garage',t:'date'},{k:'date_sortie',l:'Sortie du garage',t:'date'},
+    {k:'travaux',l:'Diagnostic et travaux réalisés',t:'area',w:1},{k:'pieces',l:'Pièces changées',w:1},{k:'cout',l:'Coût total (FCFA)',t:'number'}],r,o=>{
+      o.cout=+o.cout||0;o.date_entree=o.date_entree||null;o.date_sortie=o.date_sortie||null;
+      if(o.statut!=='Signalé'&&!o.date_entree)o.date_entree=today();if(o.statut==='Réparé'&&!o.date_sortie)o.date_sortie=today();
+      run(()=>sb.from('repairs').update(o).eq('id',r.id),o.statut==='Réparé'?'Réparation terminée : l\'engin redevient disponible':'Suivi enregistré')});
+}
+$('#gNew').onclick=()=>signalForm();
+$('#rT').addEventListener('input',rGarage);
+
 /* ---------- utilisateurs ---------- */
 async function fnUsers(body){const {data,error}=await sb.functions.invoke('users',{body});
   if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}throw new Error(m)}if(data&&data.error)throw new Error(data.error);return data}
@@ -406,6 +490,7 @@ function openDlg(title,html,wide){$('#dlgT').textContent=title;$('#dlgB').innerH
 $('#dlgX').onclick=()=>dlg.close();
 function field(f,v){const id='f-'+f.k;let inp;
   if(f.t==='select')inp=`<select id="${id}" name="${f.k}" ${f.req?'required':''}>${f.o.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  else if(f.t==='area')inp=`<textarea id="${id}" name="${f.k}" rows="3" ${f.req?'required':''}>${esc(v)}</textarea>`;
   else if(f.t==='list')inp=`<input id="${id}" name="${f.k}" list="dl-${f.k}" value="${esc(v)}" autocomplete="off"><datalist id="dl-${f.k}"></datalist>`;
   else inp=`<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(v)}" ${f.req?'required':''} ${f.t==='number'?'min="0" step="any"':''} ${f.t==='password'?'minlength="8" autocomplete="new-password"':''}>`;
   if(f.t==='password')inp=`<div class="pw">${inp}<button type="button" class="btn s eye" data-eye="${id}">Afficher</button></div>`;
@@ -434,7 +519,7 @@ function entryForm(e,pre){
     e,o=>{const row={date:o.date,truck_id:o.truck,client_id:o.client,chantier:o.chantier,deb:o.deb,fin:o.fin,pause:+o.pause||0,tarif:+o.tarif||0,note:o.note};week=o.date;
       run(()=>e.id?sb.from('entries').update(row).eq('id',e.id):sb.from('entries').insert(row),'Pointage enregistré : '+hrs(calcH(o.deb,o.fin,o.pause)))},
     '<div class="calc" id="calc"></div>');
-  const f=$('#fm'),up=()=>{const h=calcH(f.deb.value,f.fin.value,f.pause.value);$('#calc').textContent='Heures travaillées : '+hrs(h)+' · Montant : '+money(h*(+f.tarif.value||0))};
+  const f=$('#fm'),up=()=>{const h=calcH(f.deb.value,f.fin.value,f.pause.value);const r=openR().filter(x=>x.truck_id===f.truck.value);$('#calc').innerHTML=esc('Heures travaillées : '+hrs(h)+' · Montant : '+money(h*(+f.tarif.value||0)))+(r.length?`<div class="warn">Attention : ${esc(r.map(x=>x.statut+' – '+x.probleme).join(' / '))}</div>`:'')};
   f.truck.onchange=()=>{f.tarif.value=T(f.truck.value).tarif||'';up()};
   f.client.onchange=()=>{if(!f.chantier.value)f.chantier.value=C(f.client.value).chantier||''};
   f.oninput=up;up();
@@ -471,6 +556,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-c
     download('pointages-kenz.csv','﻿'+r.map(x=>x.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv')}
   else if(d.cell){const [t,dt]=d.cell.split('|');const ex=S.entries.find(e=>e.truck===t&&e.date===dt&&!e.inv);ex?entryForm(ex):entryForm(null,{truck:t,date:dt})}
   else if(d.cat!==undefined&&b.classList.contains('cat')){const fc=$('#pc');fc.value=fc.value===d.cat?'':d.cat;rParc()}
+  else if(d.sig)signalForm({truck_id:d.sig});
+  else if(d.rep)repairForm(S.repairs.find(r=>r.id===d.rep));
+  else if(d.rgo){const r=S.repairs.find(x=>x.id===d.rgo);run(()=>sb.from('repairs').update({statut:'Au garage',date_entree:today()}).eq('id',r.id),'Engin envoyé au garage')}
+  else if(d.rok){const r=S.repairs.find(x=>x.id===d.rok);repairForm({...r,statut:'Réparé',date_entree:r.date_entree||r.date_signal,date_sortie:today()})}
+  else if(d.rdel)ask('Supprimer ce signalement ?',()=>run(()=>sb.from('repairs').delete().eq('id',d.rdel),'Signalement supprimé'));
   else if(d.editTruck)truckForm(T(d.editTruck));
   else if(d.delTruck){const t=T(d.delTruck);ask(`Supprimer l'engin ${t.immat} ?`,()=>run(()=>sb.from('trucks').delete().eq('id',t.id),'Engin supprimé'))}
   else if(d.editClient)clientForm(C(d.editClient));
