@@ -108,7 +108,7 @@ tr.grp td{background:var(--card);font-weight:800;font-size:14px;padding:7px 8px;
     <div class="weeknav"><button class="btn s" id="wPrev" aria-label="Semaine précédente">◀</button><strong id="wLbl"></strong><button class="btn s" id="wNext" aria-label="Semaine suivante">▶</button><button class="btn s" id="wNow">Cette semaine</button></div></div>
   <div class="wk scroll" id="week"></div>
   <p class="mut" style="font-size:13px">Chaque case montre les heures travaillées et le client du jour. Plus l'orange est soutenu, plus la journée a été longue. Cliquez une case pour ajouter un pointage.</p>
-  <div class="cols"><div><h3>Heures par catégorie d'engins — ce mois</h3><div id="byCat"></div></div><div><h3>Heures par client — ce mois</h3><div id="byClient"></div></div><div><h3>Heures par engin — ce mois</h3><div id="byTruck"></div></div></div>
+  <div class="cols"><div><h3>Heures par famille d'engins — ce mois</h3><div id="byCat"></div></div><div><h3>Heures par client — ce mois</h3><div id="byClient"></div></div><div><h3>Heures par engin — ce mois</h3><div id="byTruck"></div></div></div>
 </section>
 
 <style>
@@ -122,7 +122,7 @@ td select.ss{min-height:36px;padding:4px 6px;font-size:14px;width:auto}
 <section class="view band" id="v-parc">
   <div class="head"><div><h2>Parc engins</h2><p class="mut" style="margin:6px 0 0" id="pSub"></p></div><button class="btn p" data-act="newTruck" data-need="saisie">+ Ajouter un engin</button></div>
   <div class="cats" id="pCats"></div>
-  <div class="filters"><div><label for="pc">Catégorie</label><select id="pc"><option value="">Toutes les catégories</option></select></div><div><label for="pf">Statut</label><select id="pf"><option value="">Tous les statuts</option></select></div><div><label for="pq">Recherche</label><input id="pq" placeholder="Immatriculation, chauffeur…"></div></div>
+  <div class="filters"><div><label for="pc">Famille</label><select id="pc"><option value="">Toutes les familles</option></select></div><div><label for="pf">Statut</label><select id="pf"><option value="">Tous les statuts</option></select></div><div><label for="pq">Recherche</label><input id="pq" placeholder="Immatriculation, chauffeur…"></div></div>
   <div id="pTable"></div>
 </section>
 
@@ -237,8 +237,9 @@ const money=n=>Math.round(n||0).toLocaleString('fr-FR')+' FCFA';
 const km=n=>Math.round(n||0).toLocaleString('fr-FR')+'<small>FCFA</small>';
 const hrs=n=>(Math.round((n||0)*100)/100).toLocaleString('fr-FR')+' h';
 const STATUTS={'Disponible':'var(--ok)','En mission':'var(--or)','En panne':'var(--ko)','Maintenance':'var(--mut)'};
-const CATS={'Pelles':['Pelle sur chenilles','Pelle sur pneus','Mini pelle'],'Chargeuses':['Chargeuse sur pneus','Mini chargeuse','Tractopelle'],'Bulldozers':['Bulldozer sur chenilles'],'Niveleuses':['Niveleuse'],'Compacteurs':['Compacteur','Mini-compacteur','Compacteur monocylindre','Compacteur à pneus','Compacteur tandem'],'Grues et levage':['Grue mobile','Camion plateau-grue'],'Nacelles':['Nacelle ciseaux','Nacelle articulée'],'Manutention':['Chariot télescopique','Chariot élévateur tout-terrain'],'Transport':['Camion benne','Camion citerne à eau','Porte-char','Camion toupie (malaxeur)','Semi-remorque'],'Autres engins':['Camion balayeur','Groupe électrogène','Autre']};
-const CATN=Object.keys(CATS),catIdx=c=>{const i=CATN.indexOf(c);return i<0?99:i};
+const CATS={'Pelles':['Pelle sur chenilles','Pelle sur pneus','Mini pelle'],'Bulldozers':['Bulldozer sur chenilles'],'Chargeuses':['Chargeuse sur pneus','Mini chargeuse','Tractopelle'],'Niveleuses':['Niveleuse'],'Compacteurs':['Compacteur','Mini-compacteur','Compacteur à pneus'],'Grues et levage':['Grue mobile','Camion plateau-grue'],'Transport':['Camion benne','Camion citerne à eau','Porte-char']};
+const catList=()=>[...Object.keys(CATS),...[...new Set(S.trucks.map(t=>t.categorie))].filter(c=>c&&!CATS[c]).sort()];
+const catIdx=c=>{const i=catList().indexOf(c);return i<0?99:i};
 const byCat=L=>L.slice().sort((a,b)=>catIdx(a.categorie)-catIdx(b.categorie)||a.immat.localeCompare(b.immat));
 const desig=t=>[t.type,t.modele].filter(Boolean).join(' ');
 const ROLES={admin:'Admin',saisie:'Saisie',lecture:'Lecture',chauffeur:'Chauffeur'};
@@ -331,7 +332,7 @@ function rDash(){
   const byS={};S.trucks.forEach(t=>byS[t.statut]=(byS[t.statut]||0)+1);
   $('#dSub').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   $('#kpis').innerHTML=`
-   <div class="kpi"><b>${S.trucks.length}</b><span>engins au parc · ${new Set(S.trucks.map(t=>t.categorie)).size} catégories</span><div class="chips">${Object.keys(STATUTS).filter(k=>byS[k]).map(k=>`<span class="chip"><span class="st" style="--c:${STATUTS[k]}">${byS[k]} ${esc(k.toLowerCase())}</span></span>`).join('')}</div></div>
+   <div class="kpi"><b>${S.trucks.length}</b><span>engins au parc · ${new Set(S.trucks.map(t=>t.categorie)).size} familles</span><div class="chips">${Object.keys(STATUTS).filter(k=>byS[k]).map(k=>`<span class="chip"><span class="st" style="--c:${STATUTS[k]}">${byS[k]} ${esc(k.toLowerCase())}</span></span>`).join('')}</div></div>
    <div class="kpi" style="border-color:var(--ko)"><b>${openR().filter(r=>r.gravite==='Immobilisé'||r.statut!=='Signalé').map(r=>r.truck_id).filter((x,i,A)=>A.indexOf(x)===i).length}</b><span>engin(s) en panne ou au garage · ${openR().length} problème(s) ouvert(s)</span><div class="chips"><a class="chip" href="#garage" style="color:inherit">Voir le garage</a></div></div>
    <div class="kpi o"><b>${hrs(sum(eT,e=>+e.h))}</b><span>travaillées aujourd'hui · ${new Set(eT.map(e=>e.truck)).size} engin(s)</span></div>
    <div class="kpi"><b>${hrs(sum(eM,e=>+e.h))}</b><span>travaillées ce mois · ${money(sum(eM,amt))}</span></div>
@@ -352,11 +353,11 @@ function rDash(){
 }
 function rParc(){
   const f=$('#pf');if(f.options.length<2)f.insertAdjacentHTML('beforeend',Object.keys(STATUTS).map(s=>`<option>${s}</option>`).join(''));
-  const fc=$('#pc');if(fc.options.length<2)fc.insertAdjacentHTML('beforeend',CATN.map(s=>`<option>${esc(s)}</option>`).join(''));
+  const fc=$('#pc'),fv=fc.value;fc.innerHTML='<option value="">Toutes les familles</option>'+catList().map(s=>`<option>${esc(s)}</option>`).join('');fc.value=catList().includes(fv)?fv:'';
   const q=$('#pq').value.toLowerCase(),ms=monthStart();
   const L=byCat(S.trucks.filter(t=>(!f.value||t.statut===f.value)&&(!fc.value||t.categorie===fc.value)&&(!q||(t.immat+' '+t.chauffeur+' '+t.type+' '+t.modele+' '+t.categorie).toLowerCase().includes(q))));
-  $('#pSub').textContent=S.trucks.length+' engin(s) au parc, en '+new Set(S.trucks.map(t=>t.categorie)).size+' catégories · '+S.trucks.filter(t=>t.statut==='Disponible'||t.statut==='En mission').length+' en état de marche';
-  $('#pCats').innerHTML=CATN.map(c=>{const T=S.trucks.filter(t=>t.categorie===c);const ty={};T.forEach(t=>ty[t.type]=(ty[t.type]||0)+1);
+  $('#pSub').textContent=S.trucks.length+' engin(s) au parc, en '+new Set(S.trucks.map(t=>t.categorie)).size+' familles · '+S.trucks.filter(t=>t.statut==='Disponible'||t.statut==='En mission').length+' en état de marche';
+  $('#pCats').innerHTML=catList().map(c=>{const T=S.trucks.filter(t=>t.categorie===c);const ty={};T.forEach(t=>ty[t.type]=(ty[t.type]||0)+1);
     return `<button class="cat ${fc.value===c?'on':''} ${T.length?'':'zero'}" data-cat="${esc(c)}"><b>${T.length}</b><span class="cn">${esc(c)}</span><span class="ct">${T.length?Object.entries(ty).map(([k,n])=>esc(k+(n>1?' ('+n+')':''))).join(' · '):'Aucun engin'}</span></button>`}).join('');
   let last='';
   $('#pTable').innerHTML=L.length?`<div class="scroll"><table class="stack"><thead><tr><th>Immat. / N° parc</th><th>Type</th><th>Marque / modèle</th><th>Conducteur</th><th class="num">Tarif horaire</th><th>Statut</th><th class="num">Heures ce mois</th><th></th></tr></thead><tbody>${L.map(t=>{const g=t.categorie!==last?(last=t.categorie,`<tr class="grp"><td colspan="8">${esc(t.categorie)} <span class="mut">· ${L.filter(x=>x.categorie===t.categorie).length}</span></td></tr>`):'';return g+`<tr>
@@ -501,10 +502,10 @@ function form(title,fields,val,save,extra){
   $('#fm').onsubmit=ev=>{ev.preventDefault();const o=Object.fromEntries(new FormData(ev.target));dlg.close();save(o)};
 }
 function ask(msg,ok){openDlg('Confirmer',`<div class="db"><p style="margin:0">${esc(msg)}</p></div><div class="df"><button class="btn" id="aN">Non</button><button class="btn p" id="aY">Oui, confirmer</button></div>`);$('#aN').onclick=()=>dlg.close();$('#aY').onclick=()=>{dlg.close();ok()}}
-function truckForm(t){t=t||{categorie:CATN[0],statut:'Disponible'};form(t.id?'Modifier l\'engin':'Nouvel engin',[
-  {k:'immat',l:'Immatriculation ou N° de parc',req:1},{k:'categorie',l:'Catégorie',t:'select',o:CATN.map(x=>[x,x])},{k:'type',l:'Type d\'engin',t:'list'},{k:'modele',l:'Marque / modèle'},{k:'chauffeur',l:'Chauffeur / conducteur'},
+function truckForm(t){t=t||{categorie:Object.keys(CATS)[0],statut:'Disponible'};form(t.id?'Modifier l\'engin':'Nouvel engin',[
+  {k:'immat',l:'Immatriculation ou N° de parc',req:1},{k:'categorie',l:'Famille d\'engins (choisissez ou écrivez une nouvelle)',t:'list',req:1},{k:'type',l:'Type d\'engin',t:'list'},{k:'modele',l:'Marque / modèle'},{k:'chauffeur',l:'Chauffeur / conducteur'},
   {k:'tarif',l:'Tarif horaire (FCFA/h)',t:'number',req:1},{k:'statut',l:'Statut',t:'select',o:Object.keys(STATUTS).map(x=>[x,x])},{k:'note',l:'Remarque',w:1}],t,o=>{
-  o.tarif=+o.tarif||0;run(()=>t.id?sb.from('trucks').update(o).eq('id',t.id):sb.from('trucks').insert(o),'Engin enregistré')});const f=$('#fm'),fill=()=>{$('#dl-type').innerHTML=(CATS[f.categorie.value]||[]).map(x=>`<option value="${esc(x)}">`).join('')};f.categorie.onchange=()=>{fill();if(!(CATS[f.categorie.value]||[]).includes(f.type.value))f.type.value=(CATS[f.categorie.value]||[''])[0]};fill();if(!f.type.value)f.type.value=(CATS[f.categorie.value]||[''])[0]}
+  o.tarif=+o.tarif||0;o.categorie=o.categorie.trim();o.type=(o.type||'').trim();run(()=>t.id?sb.from('trucks').update(o).eq('id',t.id):sb.from('trucks').insert(o),'Engin enregistré')});$('#dl-categorie').innerHTML=catList().map(x=>`<option value="${esc(x)}">`).join('');const f=$('#fm'),fill=()=>{$('#dl-type').innerHTML=(CATS[f.categorie.value]||[]).map(x=>`<option value="${esc(x)}">`).join('')};f.categorie.onchange=()=>{fill();if(CATS[f.categorie.value]&&!CATS[f.categorie.value].includes(f.type.value))f.type.value=CATS[f.categorie.value][0]};fill();if(!f.type.value)f.type.value=(CATS[f.categorie.value]||[''])[0];f.categorie.oninput=f.categorie.onchange}
 function clientForm(c){c=c||{};form(c.id?'Modifier le client':'Nouveau client',[
   {k:'nom',l:'Nom du client / entreprise',req:1,w:1},{k:'contact',l:'Personne à contacter'},{k:'tel',l:'Téléphone'},{k:'adresse',l:'Adresse / ville'},{k:'chantier',l:'Chantier principal'}],c,o=>{
   run(()=>c.id?sb.from('clients').update(o).eq('id',c.id):sb.from('clients').insert(o),'Client enregistré')})}
