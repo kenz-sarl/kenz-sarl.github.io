@@ -131,6 +131,7 @@ td select.ss{min-height:36px;padding:4px 6px;font-size:14px;width:auto}
 .rc{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:14px 16px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
 .rh{display:flex;justify-content:space-between;gap:10px;align-items:start;flex-wrap:wrap}.rp{margin:0;font-size:16px}.rw{margin:0;font-size:14px;background:var(--card);border-radius:8px;padding:8px 10px}
 .rm{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--mut);align-items:center}.ra{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.nc{background:color-mix(in srgb,var(--or) 10%,var(--bg));border:1px dashed var(--or);border-radius:10px;padding:12px}
 .warn{margin-top:6px;color:var(--ko);font-weight:700}
 textarea{font:inherit;font-size:16px;min-height:80px;resize:vertical}
 .big{min-height:56px;font-size:18px;padding:0 26px}
@@ -510,19 +511,24 @@ function clientForm(c){c=c||{};form(c.id?'Modifier le client':'Nouveau client',[
   {k:'nom',l:'Nom du client / entreprise',req:1,w:1},{k:'contact',l:'Personne à contacter'},{k:'tel',l:'Téléphone'},{k:'adresse',l:'Adresse / ville'},{k:'chantier',l:'Chantier principal'}],c,o=>{
   run(()=>c.id?sb.from('clients').update(o).eq('id',c.id):sb.from('clients').insert(o),'Client enregistré')})}
 function entryForm(e,pre){
-  if(!S.trucks.length||!S.clients.length){toast('Ajoutez d\'abord au moins un engin et un client.');return}
+  if(!S.trucks.length){toast('Ajoutez d\'abord au moins un engin dans Parc engins.');return}
   e=e||{date:today(),deb:'07:00',fin:'17:00',pause:60,...pre};
   if(!e.tarif&&e.truck)e.tarif=T(e.truck).tarif;
   form(e.id?'Modifier le pointage':'Saisir des heures',[
     {k:'date',l:'Date',t:'date',req:1},{k:'truck',l:'Engin',t:'select',req:1,o:[['','Choisir…'],...byCat(S.trucks).map(t=>[t.id,t.immat+' – '+desig(t)+(t.chauffeur?' ('+t.chauffeur+')':'')])]},
-    {k:'client',l:'Client',t:'select',req:1,o:[['','Choisir…'],...S.clients.map(c=>[c.id,c.nom])]},{k:'chantier',l:'Chantier / lieu'},
+    {k:'client',l:'Client',t:'select',req:1,o:[['','Choisir…'],['__new','+ Nouveau client (le saisir ici)'],...S.clients.map(c=>[c.id,c.nom])]},{k:'chantier',l:'Chantier / lieu'},
     {k:'deb',l:'Heure de début',t:'time',req:1},{k:'fin',l:'Heure de fin',t:'time',req:1},{k:'pause',l:'Pause (minutes)',t:'number'},{k:'tarif',l:'Tarif horaire (FCFA/h)',t:'number'},{k:'note',l:'Remarque',w:1}],
     e,o=>{const row={date:o.date,truck_id:o.truck,client_id:o.client,chantier:o.chantier,deb:o.deb,fin:o.fin,pause:+o.pause||0,tarif:+o.tarif||0,note:o.note};week=o.date;
-      run(()=>e.id?sb.from('entries').update(row).eq('id',e.id):sb.from('entries').insert(row),'Pointage enregistré : '+hrs(calcH(o.deb,o.fin,o.pause)))},
-    '<div class="calc" id="calc"></div>');
+      run(async()=>{
+        if(o.client==='__new'){const {data,error}=await sb.from('clients').insert({nom:o.nc_nom.trim(),contact:o.nc_contact||'',tel:o.nc_tel||'',adresse:o.nc_adresse||'',chantier:o.chantier||''}).select('id').single();if(error)return {error};row.client_id=data.id}
+        return e.id?sb.from('entries').update(row).eq('id',e.id):sb.from('entries').insert(row)},
+        (o.client==='__new'?'Client « '+o.nc_nom.trim()+' » créé · ':'')+'Pointage enregistré : '+hrs(calcH(o.deb,o.fin,o.pause)))},
+    '<div class="w nc" id="nc" hidden><div class="fm"><div class="w"><label for="nc_nom">Nom du nouveau client / entreprise</label><input id="nc_nom" name="nc_nom"></div><div><label for="nc_contact">Personne à contacter</label><input id="nc_contact" name="nc_contact"></div><div><label for="nc_tel">Téléphone</label><input id="nc_tel" name="nc_tel" type="tel"></div><div class="w"><label for="nc_adresse">Adresse / ville</label><input id="nc_adresse" name="nc_adresse"></div></div></div><div class="calc" id="calc"></div>');
   const f=$('#fm'),up=()=>{const h=calcH(f.deb.value,f.fin.value,f.pause.value);const r=openR().filter(x=>x.truck_id===f.truck.value);$('#calc').innerHTML=esc('Heures travaillées : '+hrs(h)+' · Montant : '+money(h*(+f.tarif.value||0)))+(!(+f.tarif.value)?'<div class="warn">Tarif horaire non renseigné : complétez-le dans la fiche de l\'engin (Parc engins).</div>':'')+(r.length?`<div class="warn">Attention : ${esc(r.map(x=>x.statut+' – '+x.probleme).join(' / '))}</div>`:'')};
   f.truck.onchange=()=>{f.tarif.value=T(f.truck.value).tarif||'';up()};
-  f.client.onchange=()=>{if(!f.chantier.value)f.chantier.value=C(f.client.value).chantier||''};
+  const nc=$('#nc');f.client.closest('div').after(nc);
+  f.client.onchange=()=>{const isNew=f.client.value==='__new';nc.hidden=!isNew;f.nc_nom.required=isNew;if(isNew){f.nc_nom.focus()}else if(!f.chantier.value)f.chantier.value=C(f.client.value).chantier||''};
+  if(!S.clients.length&&!e.id){f.client.value='__new';f.client.onchange()}
   f.oninput=up;up();
 }
 $('#bPwd').onclick=()=>form('Changer mon mot de passe',[{k:'p1',l:'Nouveau mot de passe (8 caractères min.)',t:'password',req:1},{k:'p2',l:'Confirmer le mot de passe',t:'password',req:1}],{},async o=>{
